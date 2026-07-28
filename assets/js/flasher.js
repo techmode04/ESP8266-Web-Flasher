@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ESP8266 Web Flasher - Flashing & Telemetry Engine (Wrapping esptool-js)
+   ESP8266 Web Flasher - Pure Official esptool-js Engine
    ========================================================================== */
 
 const Flasher = {
@@ -8,7 +8,7 @@ const Flasher = {
   isFlashing: false,
 
   /**
-   * Connect to ESP8266 ROM bootloader & upload Espressif stub
+   * Connect to ESP8266 ROM bootloader & upload Espressif stub loader
    */
   async connectDevice(baudRate = 115200) {
     if (!SerialManager.device) {
@@ -16,13 +16,10 @@ const Flasher = {
     }
 
     if (!window.Transport || !window.ESPLoader) {
-      throw new Error("esptool-js library not loaded.");
+      throw new Error("esptool-js library not loaded properly.");
     }
 
     SerialManager.transport = new window.Transport(SerialManager.device, true);
-
-    // Hardware transistor reset before ESPLoader connection
-    await SerialManager.autoResetNodeMCU(SerialManager.device);
 
     const terminalLogger = {
       clean() {},
@@ -34,44 +31,21 @@ const Flasher = {
       debug() {}
     };
 
-    // Custom classicReset implementation ensuring 100% hands-free connection
     const esploaderOptions = {
       transport: SerialManager.transport,
       baudrate: parseInt(baudRate, 10) || 115200,
-      terminal: terminalLogger,
-      resetConstructors: {
-        classicReset: (trans) => ({
-          async reset() {
-            try {
-              await trans.setRTS(true);
-              await trans.setDTR(false);
-              await Utils.sleep(100);
-
-              await trans.setDTR(true);
-              await trans.setRTS(true);
-              await Utils.sleep(120);
-
-              await trans.setRTS(false);
-              await trans.setDTR(true);
-              await Utils.sleep(250);
-
-              await trans.setDTR(false);
-              await trans.setRTS(false);
-              await Utils.sleep(100);
-            } catch (e) {}
-          }
-        })
-      }
+      romBaudrate: 115200,
+      terminal: terminalLogger
     };
 
     this.loader = new window.ESPLoader(esploaderOptions);
 
     try {
-      // Race main() against 15s timeout
+      // Execute official Espressif main connection sequence with 12s timeout
       const chipName = await Promise.race([
         this.loader.main("default_reset"),
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Bootloader connection timed out. Check USB cable and port.")), 15000)
+          setTimeout(() => reject(new Error("Bootloader connection timed out. Check USB cable, COM port, or select 115200 baud.")), 12000)
         )
       ]);
 
@@ -104,7 +78,7 @@ const Flasher = {
   },
 
   /**
-   * Erase chip flash memory
+   * Erase chip flash memory using esptool-js
    */
   async eraseFlash() {
     if (!this.loader || !SerialManager.isConnected) {
@@ -121,7 +95,7 @@ const Flasher = {
   },
 
   /**
-   * Flash 1 or multiple binary files sequentially
+   * Flash 1 or multiple binary files using official Espressif writeFlash
    */
   async flashMultipleBinaries(fileList, options = {}) {
     if (!this.loader || !SerialManager.isConnected) {
