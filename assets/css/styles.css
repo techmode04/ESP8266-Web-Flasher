@@ -1,0 +1,41 @@
+/* ==========================================================================
+   ESP8266 Web Flasher - Core Styles & Custom Animations
+   ========================================================================== */
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #111827;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #374151;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #4b5563;
+}
+
+/* Terminal Log Typography */
+.terminal-output {
+    font-family: 'Fira Code', 'Courier New', Courier, monospace;
+}
+
+/* Glass Card Subtle Hover Effects */
+.glass-card {
+    background: rgba(17, 24, 39, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Pulse Glowing Animation for Active Status */
+.glow-accent {
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.35);
+}
